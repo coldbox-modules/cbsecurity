@@ -34,7 +34,11 @@ component extends="BaseMiddleware" {
 		var key   = limit.name & ":" & identify( arguments.event, limit.by );
 		var cache = limit.cacheProvider;
 
-		if ( variables.rateLimiter.tooManyAttempts( key, limit.maxAttempts, cache ) ) {
+		// Count first, then compare. Checking the limit before counting lets requests that arrive at the same moment
+		// all pass the check. A refused request counts too, but the window still ends decaySeconds after it began.
+		var count = variables.rateLimiter.hit( key, limit.decaySeconds, cache );
+
+		if ( count > limit.maxAttempts ) {
 			return deny(
 				arguments.event,
 				429,
@@ -47,13 +51,8 @@ component extends="BaseMiddleware" {
 			);
 		}
 
-		variables.rateLimiter.hit( key, limit.decaySeconds, cache );
-
 		arguments.event.setHTTPHeader( name = "X-RateLimit-Limit", value = limit.maxAttempts );
-		arguments.event.setHTTPHeader(
-			name  = "X-RateLimit-Remaining",
-			value = variables.rateLimiter.remaining( key, limit.maxAttempts, cache )
-		);
+		arguments.event.setHTTPHeader( name = "X-RateLimit-Remaining", value = limit.maxAttempts - count );
 		return false;
 	}
 
