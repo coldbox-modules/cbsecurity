@@ -151,10 +151,10 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/root" {
 
 			describe( "Storing the user in the prc", function(){
 				beforeEach( function( currentSpec ){
-					firewall     = prepareMock( getInstance( "interceptor-cbsecurity@global" ) );
-					realSecurity = firewall.$getProperty( "cbSecurity", "variables" );
-					prcUserVar   = firewall.getProperty( "authentication" ).prcUserVariable;
-					securityStub = createStub();
+					firewall                     = prepareMock( getInstance( "interceptor-cbsecurity@global" ) );
+					realSecurity                 = firewall.$getProperty( "cbSecurity", "variables" );
+					prcUserVar                   = firewall.getProperty( "authentication" ).prcUserVariable;
+					securityStub                 = createStub();
 					// preProcess() adds the secureView() proxy to the event
 					securityStub.secureViewProxy = realSecurity.secureViewProxy;
 					firewall.$property( "cbSecurity", "variables", securityStub );
@@ -165,7 +165,10 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/root" {
 				} );
 
 				it( "does not ask for the user of an anonymous request", function(){
-					securityStub.$( "isLoggedIn", false ).$( "getUser" ).$throws( type = "NoUserLoggedIn" );
+					securityStub
+						.$( "isLoggedIn", false )
+						.$( "getUser" )
+						.$throws( type = "NoUserLoggedIn" );
 
 					var event = execute( event = "public.index", renderResults = true );
 
@@ -184,7 +187,10 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/root" {
 				} );
 
 				it( "skips the user when the provider reports no user after all", function(){
-					securityStub.$( "isLoggedIn", true ).$( "getUser" ).$throws( type = "NoUserLoggedIn" );
+					securityStub
+						.$( "isLoggedIn", true )
+						.$( "getUser" )
+						.$throws( type = "NoUserLoggedIn" );
 
 					var event = execute( event = "public.index", renderResults = true );
 
