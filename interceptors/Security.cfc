@@ -275,15 +275,18 @@ component accessors="true" extends="coldbox.system.Interceptor" {
 		}
 
 		// Store User in ColdBox data bus
+		// Ask first: getUser() throws for guests, which costs a full exception on every anonymous request
 		try {
-			variables.requestService
-				.getContext()
-				.setPrivateValue(
-					variables.properties.authentication.prcUserVariable,
-					variables.cbSecurity.getUser()
-				);
+			if ( variables.cbSecurity.isLoggedIn() ) {
+				variables.requestService
+					.getContext()
+					.setPrivateValue(
+						variables.properties.authentication.prcUserVariable,
+						variables.cbSecurity.getUser()
+					);
+			}
 		} catch ( "NoUserLoggedIn" e ) {
-			// Skip it if we get this excecption, we just need the user in the prc bus!
+			// A provider can still report no user, we just need the user in the prc bus if there is one
 		}
 	}
 

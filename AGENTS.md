@@ -26,10 +26,10 @@ Keep guidance short and actionable. Prefer small, verifiable edits and reference
 
 3) Developer workflows (how to run, test, build)
 - Install deps and test harness: `box install` at repo root, then `cd test-harness && box install` (or use `box install` from root — `box.json` has `install:dependencies`).
-- Run local server for integration/test harness: `box server start server-lucee@5.json` (see `box.json` scripts `start:lucee` / `start:2023` / `start:2025` / `start:boxlang`).
+- Run local server for integration/test harness: `box server start server-lucee@6.json` (see `box.json` scripts `start:lucee` / `start:2023` / `start:2025` / `start:boxlang`).
 - Run tests: this repo uses TestBox. The package `box.json` test runner is configured to `http://localhost:60299/tests/runner.cfm` and `build/Build.cfc` calls `testbox run`. Start the server, then open that URL or run `box testbox run runner=http://localhost:60299/tests/runner.cfm`.
 - Useful npm-like tasks are defined in `box.json` under `scripts` (e.g. `box task run taskFile=build/Build.cfc` used by CI). In VSCode use the Task `Run CommandBox Task`.
-- Server configs available: Lucee 5, Lucee 6, Adobe 2023, Adobe 2025, BoxLang, BoxLang CFML.
+- Server configs available: Lucee 6, Adobe 2023, Adobe 2025, BoxLang, BoxLang CFML.
 
 4) Patterns & conventions to follow
 - Validators expose `ruleValidator(rule, controller)` and `annotationValidator(securedValue, controller)`. Return shape: { allow:boolean, type: "authentication"|"authorization", messages:[] }.

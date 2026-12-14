@@ -149,6 +149,58 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/root" {
 				} );
 			} );
 
+			describe( "Storing the user in the prc", function(){
+				// Use routes: on ColdBox 7, execute( event ) keeps the routed URL of the previous spec,
+				// and a URL rule could match it and block the request
+				beforeEach( function( currentSpec ){
+					firewall                     = prepareMock( getInstance( "interceptor-cbsecurity@global" ) );
+					realSecurity                 = firewall.$getProperty( "cbSecurity", "variables" );
+					prcUserVar                   = firewall.getProperty( "authentication" ).prcUserVariable;
+					securityStub                 = createStub();
+					// preProcess() adds the secureView() proxy to the event
+					securityStub.secureViewProxy = realSecurity.secureViewProxy;
+					firewall.$property( "cbSecurity", "variables", securityStub );
+				} );
+
+				afterEach( function( currentSpec ){
+					firewall.$property( "cbSecurity", "variables", realSecurity );
+				} );
+
+				it( "does not ask for the user of an anonymous request", function(){
+					securityStub
+						.$( "isLoggedIn", false )
+						.$( "getUser" )
+						.$throws( type = "NoUserLoggedIn" );
+
+					var event = execute( route = "/public", renderResults = true );
+
+					expect( event.getRenderedContent() ).toInclude( "public" );
+					expect( event.privateValueExists( prcUserVar ) ).toBeFalse();
+					expect( securityStub.$count( "getUser" ) ).toBe( 0 );
+				} );
+
+				it( "stores the logged in user", function(){
+					var user = createStub().$( "getId", 1 );
+					securityStub.$( "isLoggedIn", true ).$( "getUser", user );
+
+					var event = execute( route = "/public", renderResults = true );
+
+					expect( event.getPrivateValue( prcUserVar ).getId() ).toBe( 1 );
+				} );
+
+				it( "skips the user when the provider reports no user after all", function(){
+					securityStub
+						.$( "isLoggedIn", true )
+						.$( "getUser" )
+						.$throws( type = "NoUserLoggedIn" );
+
+					var event = execute( route = "/public", renderResults = true );
+
+					expect( event.getRenderedContent() ).toInclude( "public" );
+					expect( event.privateValueExists( prcUserVar ) ).toBeFalse();
+				} );
+			} );
+
 			describe( "Annotation based Security", function(){
 				given( "a public handler and action", function(){
 					then( "it should execute it", function(){

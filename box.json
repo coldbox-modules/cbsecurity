@@ -1,6 +1,6 @@
 {
     "name":"ColdBox Security",
-    "version":"3.9.0",
+    "version":"3.10.0",
     "location":"https://downloads.ortussolutions.com/ortussolutions/coldbox-modules/cbsecurity/@build.version@/cbsecurity-@build.version@.zip",
     "author":"Ortus Solutions.com <info@ortussolutions.com>",
     "slug":"cbsecurity",
@@ -49,13 +49,13 @@
         "format:check":"cfformat check handlers/,interceptors/,models/,test-harness/tests/specs,ModuleConfig.cfc",
         "install:dependencies":"install --force && cd test-harness && install --force",
         "start:boxlang":"server start serverConfigFile=server-boxlang-cfml@1.json",
-        "start:lucee":"server start serverConfigFile=server-lucee@5.json",
+        "start:lucee":"server start serverConfigFile=server-lucee@6.json",
         "start:2023":"server start serverConfigFile=server-adobe@2023.json",
         "stop:boxlang":"server stop serverConfigFile=server-boxlang-cfml@1.json",
-        "stop:lucee":"server stop serverConfigFile=server-lucee@5.json",
+        "stop:lucee":"server stop serverConfigFile=server-lucee@6.json",
         "stop:2023":"server stop serverConfigFile=server-adobe@2023.json",
         "logs:boxlang":"server log serverConfigFile=server-boxlang-cfml@1.json --follow",
-        "logs:lucee":"server log serverConfigFile=server-lucee@5.json --follow",
+        "logs:lucee":"server log serverConfigFile=server-lucee@6.json --follow",
         "logs:2023":"server log serverConfigFile=server-adobe@2023.json --follow"
     },
     "installPaths":{

@@ -7,11 +7,13 @@
  *
  * <pre>
  * limiter = getInstance( "RateLimiter@cbsecurity" )
- * if ( limiter.tooManyAttempts( "login:#rc.email#", 5 ) ) {
+ * if ( limiter.hit( "login:#rc.email#", 60 ) > 5 ) {
  *     // wait limiter.availableIn( "login:#rc.email#" ) seconds
  * }
- * limiter.hit( "login:#rc.email#", 60 )
  * </pre>
+ *
+ * Count the attempt first and compare the count `hit()` returns. Checking `tooManyAttempts()` before calling `hit()`
+ * lets attempts that arrive at the same moment all pass the check before any of them is counted.
  *
  * Keys are stored in a CacheBox cache. Use a shared cache (Redis, Couchbase, a database) when you run more than one
  * server, otherwise every server counts on its own.
@@ -35,13 +37,15 @@ component singleton threadSafe {
 	 * @decaySeconds  How long the window lasts
 	 * @cacheProvider The name of the CacheBox cache to use
 	 *
-	 * @return The number of attempts in the current window
+	 * @return The number of attempts in the current window, this one included
 	 */
 	numeric function hit(
 		required string key,
 		numeric decaySeconds = 60,
 		string cacheProvider = "default"
 	){
+		var count = 0;
+
 		lock name="#variables.KEY_PREFIX##hash( arguments.key )#" type="exclusive" timeout="5" throwOnTimeout="true" {
 			var record = readRecord( arguments.key, arguments.cacheProvider );
 			var now    = nowInSeconds();
@@ -50,6 +54,8 @@ component singleton threadSafe {
 				record = { "attempts" : 0, "resetAt" : now + arguments.decaySeconds };
 			}
 			record.attempts++;
+			// Keep this hit's count: an in-memory cache shares the record, so other hits can change it after the lock
+			count = record.attempts;
 
 			getCache( arguments.cacheProvider ).set(
 				variables.KEY_PREFIX & arguments.key,
@@ -58,7 +64,7 @@ component singleton threadSafe {
 				0
 			);
 		}
-		return record.attempts;
+		return count;
 	}
 
 	/**
