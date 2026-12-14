@@ -118,10 +118,12 @@ component {
 
 		// Allowed: store the user in the prc like the firewall does, it may have authenticated in this request
 		try {
-			arguments.event.setPrivateValue(
-				firewall.getProperty( "authentication" ).prcUserVariable,
-				variables.cbSecurity.getUser()
-			);
+			if ( variables.cbSecurity.isLoggedIn() ) {
+				arguments.event.setPrivateValue(
+					firewall.getProperty( "authentication" ).prcUserVariable,
+					variables.cbSecurity.getUser()
+				);
+			}
 		} catch ( "NoUserLoggedIn" e ) {
 			// Nothing to store
 		}

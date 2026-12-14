@@ -50,7 +50,7 @@ Please make sure your code runs on the following CFML Engines:
 ## Prerequisites
 
 - BoxLang 1+ (Preferred)
-- Lucee 5+
+- Lucee 6+
 - Adobe 2023+
 
 ## Coding Styles & Formatting

@@ -14,6 +14,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Throttle@cbsecurity` let requests that arrived at the same moment past its limit. It checked the limit and only then counted the request, so simultaneous requests all passed the check before any of them was counted. It now counts each request first and refuses it when its count is over `maxAttempts`. A refused request now counts as an attempt too. The window still ends `decaySeconds` after its first request, so refused requests never extend it.
 - `RateLimiter.hit()` could return a count that included hits made after its own, because it read the count after releasing its lock. It now returns the count it made.
 
+### Changed
+
+- BOX-191 The `Security` interceptor and the route middleware now check `isLoggedIn()` before storing the user in the `prc`. Anonymous requests no longer create and discard a `NoUserLoggedIn` exception on every request.
+- CI: Pull request workflow no longer runs twice for every commit
+- CI: Snapshot builds are now published to `{version}-snapshot` folders for downloads and API docs, instead of overwriting the `{version}` release folders
+- Dropped Lucee 5 support. Lucee 6+ is now the minimum Lucee version and the only Lucee engine tested.
+
+
 ## [3.9.0] - 2026-10-14
 
 ### Added
