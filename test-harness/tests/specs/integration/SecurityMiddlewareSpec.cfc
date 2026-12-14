@@ -459,6 +459,20 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/root" {
 						limiter.hit( "k8", 60, "doesNotExist" );
 					} ).toThrow();
 				} );
+
+				it( "returns its own count to each of many hits made at once", function(){
+					var key   = "k9-" & createUUID();
+					var calls = [];
+					for ( var i = 1; i <= 25; i++ ) {
+						calls.append( { key : key, decaySeconds : 60 } );
+					}
+					var counts = callAtOnce( limiter, "hit", calls );
+					arraySort( counts, "numeric" );
+					for ( var n = 1; n <= 25; n++ ) {
+						expect( counts[ n ] ).toBe( n, "The counts were [#counts.toList()#]" );
+					}
+					expect( limiter.attempts( key ) ).toBe( 25 );
+				} );
 			} );
 
 			/************************** Throttle **************************/
@@ -533,6 +547,42 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/root" {
 								return c.name;
 							} );
 						expect( denied ).toInclude( "Retry-After" );
+					} );
+
+					it( "counts the remaining requests down and counts refused requests too", function(){
+						var mw   = getInstance( "Throttle@cbsecurity" );
+						var meta = {
+							throttle : {
+								name         : "countdown-spec",
+								maxAttempts  : 3,
+								decaySeconds : 60
+							}
+						};
+						for ( var left = 2; left >= 0; left-- ) {
+							var allowed = stubEvent( meta );
+							expect( mw.preProcess( allowed ) ).toBeFalse();
+							expect( headerValue( allowed, "X-RateLimit-Remaining" ) ).toBe( left );
+						}
+						var refused = stubEvent( meta );
+						expect( mw.preProcess( refused ) ).toBeTrue();
+						expect( refused.$callLog().renderData[ 1 ].statusCode ).toBe( 429 );
+						expect( headerValue( refused, "X-RateLimit-Remaining" ) ).toBe( 0 );
+						expect( headerValue( refused, "Retry-After" ) ).toBeBetween( 1, 60 );
+						var key = "countdown-spec:ip-" & mw.getClientIP( refused );
+						expect( getInstance( "RateLimiter@cbsecurity" ).attempts( key ) ).toBe( 4 );
+					} );
+
+					it( "lets only maxAttempts of many requests that arrive at once through", function(){
+						var mw    = getInstance( "Throttle@cbsecurity" );
+						var meta  = { throttle : { name : "burst-spec", maxAttempts : 10, decaySeconds : 60 } };
+						var calls = [];
+						for ( var i = 1; i <= 25; i++ ) {
+							calls.append( { event : stubEvent( meta ), rc : {}, prc : {} } );
+						}
+						var refused = callAtOnce( mw, "preProcess", calls ).filter( function( wasRefused ){
+							return wasRefused;
+						} );
+						expect( refused.len() ).toBe( 15 );
 					} );
 
 					it( "defaults to the default cache and counts users separately when by is user", function(){
@@ -730,6 +780,92 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/root" {
 		listToArray( listRest( arguments.link, "?" ), "&" ).each( function( pair ){
 			url[ urlDecode( listFirst( pair, "=" ) ) ] = urlDecode( listRest( pair, "=" ) );
 		} );
+	}
+
+	/**
+	 * A stand-in request context for calling a middleware directly, from any thread. It answers the route meta, logs
+	 * the headers it is given and accepts a rendered error.
+	 *
+	 * @routeMeta The route meta; it must name the throttle, since the stand-in has no current route
+	 */
+	private function stubEvent( required struct routeMeta ){
+		var event = createStub();
+		event.$( "getPrivateValue", arguments.routeMeta );
+		event.$( "getHTTPHeader", "" );
+		event.$( "setHTTPHeader", event );
+		event.$( "renderData", createStub().$( "noExecution" ) );
+		return event;
+	}
+
+	/**
+	 * The last value a stand-in request context was given for a header, or an empty string
+	 */
+	private function headerValue( required event, required string name ){
+		var calls = arguments.event.$callLog().setHTTPHeader;
+		for ( var i = calls.len(); i >= 1; i-- ) {
+			if ( calls[ i ].name == arguments.name ) {
+				return calls[ i ].value;
+			}
+		}
+		return "";
+	}
+
+	/**
+	 * Call a method once per argument collection, all at the same moment, and return what each call returned.
+	 *
+	 * Each call runs in its own thread, and the threads wait at a latch until all of them are started. The work is a
+	 * method called by name, not a closure, and the objects and results are shared through the variables scope,
+	 * because some engines copy thread attributes, lose a closure's arguments when threads call it, or do not
+	 * return the thread scope to the page.
+	 *
+	 * @target      The object to call
+	 * @method      The method to call
+	 * @argsPerCall One struct of named arguments per call
+	 */
+	private array function callAtOnce(
+		required target,
+		required string method,
+		required array argsPerCall
+	){
+		variables.burstTarget  = arguments.target;
+		variables.burstMethod  = arguments.method;
+		variables.burstArgs    = arguments.argsPerCall;
+		variables.burstResults = createObject( "java", "java.util.concurrent.ConcurrentHashMap" ).init();
+		variables.burstGate    = createObject( "java", "java.util.concurrent.CountDownLatch" ).init( 1 );
+		var threadNames        = [];
+
+		for ( var i = 1; i <= arguments.argsPerCall.len(); i++ ) {
+			var threadName = "callAtOnce#i#_#replace( createUUID(), "-", "", "all" )#";
+			threadNames.append( threadName );
+			thread name="#threadName#" action="run" callIndex="#i#" {
+				variables.burstGate.await( 10, createObject( "java", "java.util.concurrent.TimeUnit" ).SECONDS );
+				variables.burstResults.put(
+					"call#attributes.callIndex#",
+					invoke(
+						variables.burstTarget,
+						variables.burstMethod,
+						variables.burstArgs[ attributes.callIndex ]
+					)
+				);
+			}
+		}
+		// Let every thread reach the latch, then release them together
+		sleep( 200 );
+		variables.burstGate.countDown();
+		thread action="join" name="#threadNames.toList()#" timeout="30000";
+
+		var results = [];
+		for ( var n = 1; n <= threadNames.len(); n++ ) {
+			var ran = cfthread[ threadNames[ n ] ];
+			if ( !variables.burstResults.containsKey( "call#n#" ) ) {
+				throw(
+					message = "Call #n# returned nothing: its thread ended #ran.status#",
+					detail  = structKeyExists( ran, "error" ) ? ran.error.message : ""
+				);
+			}
+			results.append( variables.burstResults.get( "call#n#" ) );
+		}
+		return results;
 	}
 
 	/**
