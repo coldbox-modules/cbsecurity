@@ -150,6 +150,8 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/root" {
 			} );
 
 			describe( "Storing the user in the prc", function(){
+				// Use routes: on ColdBox 7, execute( event ) keeps the routed URL of the previous spec,
+				// and a URL rule could match it and block the request
 				beforeEach( function( currentSpec ){
 					firewall                     = prepareMock( getInstance( "interceptor-cbsecurity@global" ) );
 					realSecurity                 = firewall.$getProperty( "cbSecurity", "variables" );
@@ -170,7 +172,7 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/root" {
 						.$( "getUser" )
 						.$throws( type = "NoUserLoggedIn" );
 
-					var event = execute( event = "public.index", renderResults = true );
+					var event = execute( route = "/public", renderResults = true );
 
 					expect( event.getRenderedContent() ).toInclude( "public" );
 					expect( event.privateValueExists( prcUserVar ) ).toBeFalse();
@@ -181,7 +183,7 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/root" {
 					var user = createStub().$( "getId", 1 );
 					securityStub.$( "isLoggedIn", true ).$( "getUser", user );
 
-					var event = execute( event = "public.index", renderResults = true );
+					var event = execute( route = "/public", renderResults = true );
 
 					expect( event.getPrivateValue( prcUserVar ).getId() ).toBe( 1 );
 				} );
@@ -192,7 +194,7 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/root" {
 						.$( "getUser" )
 						.$throws( type = "NoUserLoggedIn" );
 
-					var event = execute( event = "public.index", renderResults = true );
+					var event = execute( route = "/public", renderResults = true );
 
 					expect( event.getRenderedContent() ).toInclude( "public" );
 					expect( event.privateValueExists( prcUserVar ) ).toBeFalse();
