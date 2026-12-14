@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.10.0] - 2026-12-14
+
 ### Fixed
 
 - `Throttle@cbsecurity` let requests that arrived at the same moment past its limit. It checked the limit and only then counted the request, so simultaneous requests all passed the check before any of them was counted. It now counts each request first and refuses it when its count is over `maxAttempts`. A refused request now counts as an attempt too. The window still ends `decaySeconds` after its first request, so refused requests never extend it.
@@ -20,7 +22,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: Pull request workflow no longer runs twice for every commit
 - CI: Snapshot builds are now published to `{version}-snapshot` folders for downloads and API docs, instead of overwriting the `{version}` release folders
 - Dropped Lucee 5 support. Lucee 6+ is now the minimum Lucee version and the only Lucee engine tested.
-
 
 ## [3.9.0] - 2026-10-14
 
@@ -475,7 +476,8 @@ settings = {
 
 - Created first module version
 
-[unreleased]: https://github.com/coldbox-modules/cbsecurity/compare/v3.9.0...HEAD
+[unreleased]: https://github.com/coldbox-modules/cbsecurity/compare/v3.10.0...HEAD
+[3.10.0]: https://github.com/coldbox-modules/cbsecurity/compare/v3.9.0...v3.10.0
 [3.9.0]: https://github.com/coldbox-modules/cbsecurity/compare/v3.8.0...v3.9.0
 [3.8.0]: https://github.com/coldbox-modules/cbsecurity/compare/v3.7.2...v3.8.0
 [3.7.2]: https://github.com/coldbox-modules/cbsecurity/compare/v3.7.1...v3.7.2
