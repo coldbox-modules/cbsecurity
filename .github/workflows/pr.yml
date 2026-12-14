@@ -1,11 +1,7 @@
 name: Pull Requests
 
 on:
-  push:
-    branches-ignore:
-      - "main"
-      - "master"
-      - "development"
+  # Only on pull requests: a push trigger as well made every PR commit run this workflow twice
   pull_request:
     branches:
       - development

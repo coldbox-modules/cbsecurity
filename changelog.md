@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- BOX-191 The `Security` interceptor and the route middleware now check `isLoggedIn()` before storing the user in the `prc`. Anonymous requests no longer create and discard a `NoUserLoggedIn` exception on every request.
+- CI: Pull request workflow no longer runs twice for every commit
+- CI: Snapshot builds are now published to `{version}-snapshot` folders for downloads and API docs, instead of overwriting the `{version}` release folders
+
+
 ## [3.9.0] - 2026-10-14
 
 ### Added

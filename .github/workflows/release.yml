@@ -60,9 +60,12 @@ jobs:
           # master or snapshot
           echo "Github Ref is $GITHUB_REF"
           echo "BRANCH=master" >> $GITHUB_ENV
+          echo "DOCS_VERSION=`cat box.json | jq '.version' -r`" >> $GITHUB_ENV
           if [ $GITHUB_REF == 'refs/heads/development' ]
           then
             echo "BRANCH=development" >> $GITHUB_ENV
+            # Snapshots publish their API docs to {version}-snapshot, like the binaries
+            echo "DOCS_VERSION=`cat box.json | jq '.version' -r`-snapshot" >> $GITHUB_ENV
           fi
 
       - name: Update changelog [unreleased] with latest version
@@ -125,7 +128,7 @@ jobs:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_ACCESS_SECRET }}
           SOURCE_DIR: ".tmp/apidocs"
-          DEST_DIR: "coldbox-modules/${{ env.MODULE_ID }}/${{ env.VERSION }}"
+          DEST_DIR: "coldbox-modules/${{ env.MODULE_ID }}/${{ env.DOCS_VERSION }}"
 
       - name: Publish To ForgeBox
         run: |
